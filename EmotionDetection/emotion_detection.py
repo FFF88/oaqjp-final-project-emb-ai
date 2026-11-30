@@ -13,25 +13,32 @@ def emotion_detector(text_to_analyze):
     )
     headers = {"grpc-metadata-mm-model-id": "emotion_aggregated-workflow_lang_en_stock"}
 
+    empty_result = {
+        "anger": None, "disgust": None, "fear": None,
+        "joy": None, "sadness": None, "dominant_emotion": None,
+    }
+
     if not text_to_analyze or not text_to_analyze.strip():
-        return {"error code": "Please input text"}
+        return empty_result
 
     payload = { "raw_document": { "text": text_to_analyze } }
 
-    response = requests.post(
-        url,
-        headers = headers,
-        json = payload,
-        timeout = 10
-    )
+    try:
+        response = requests.post(url, headers=headers, json=payload, timeout=10)
+    except requests.exceptions.RequestException:
+        return empty_result
 
     if response.status_code == 200:
-        result = response.json()
-        anger_score = result["emotionPredictions"][0]["emotion"]["anger"]
-        disgust_score = result["emotionPredictions"][0]["emotion"]["disgust"]
-        fear_score = result["emotionPredictions"][0]["emotion"]["fear"]
-        joy_score = result["emotionPredictions"][0]["emotion"]["joy"]
-        sadness_score = result["emotionPredictions"][0]["emotion"]["sadness"]
+        try:
+            result = response.json()
+            emotion = result["emotionPredictions"][0]["emotion"]
+            anger_score = emotion["anger"]
+            disgust_score = emotion["disgust"]
+            fear_score = emotion["fear"]
+            joy_score = emotion["joy"]
+            sadness_score = emotion["sadness"]
+        except (KeyError, IndexError, ValueError):
+            return empty_result
 
         emotions = {
             "anger": anger_score, 
@@ -44,26 +51,15 @@ def emotion_detector(text_to_analyze):
         dominant_emotion = ""
         highest_score = float("-inf")
 
-        for emotion, score in emotions.items():
+        for single_emotion, score in emotions.items():
             if score > highest_score:
                 highest_score = score
-                dominant_emotion = emotion
+                dominant_emotion = single_emotion
 
         emotions["dominant_emotion"] = dominant_emotion
         result = emotions
 
-    elif response.status_code == 400:
-        emotions = {
-            "anger": None, 
-            "disgust": None, 
-            "fear": None, 
-            "joy": None, 
-            "sadness": None,
-            "dominant_emotion": None
-            }
-        result = emotions
-
     else:
-        result = {"error code": "Server error"}
+        result = empty_result
 
     return result
