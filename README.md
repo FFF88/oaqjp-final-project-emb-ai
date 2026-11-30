@@ -34,7 +34,7 @@ server.py           # Flask app: "/" for the UI, "/emotionDetector" for the anal
 ## Run it yourself
 
 ```bash
-git clone https://github.com/FFF88/oaqjp-final-project-emb-ai.git
+git clone https://github.com/JustF-it/oaqjp-final-project-emb-ai.git
 cd oaqjp-final-project-emb-ai
 pip install -r requirements.txt
 python server.py
